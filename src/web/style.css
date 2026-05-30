@@ -1,0 +1,23 @@
+body, html { margin: 0; padding: 0; height: 100%; font-family: Arial, sans-serif; }
+#map { width: 100%; height: 100vh; }
+
+/* Панель фильтров */
+.controls {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    background: white; padding: 12px; border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3); z-index: 1000; text-align: center;
+}
+.controls h1 { margin: 0 0 8px; font-size: 18px; }
+.controls select { padding: 5px; font-size: 14px; border-radius: 4px; border: 1px solid #ccc; }
+
+/* Кнопки подложек */
+.layers {
+    position: absolute; bottom: 20px; left: 10px; z-index: 1000;
+    display: flex; gap: 8px;
+}
+.layer-btn {
+    background: white; border: 1px solid #999; padding: 6px 12px;
+    border-radius: 4px; cursor: pointer; font-size: 13px;
+}
+.layer-btn:hover { background: #eee; }
+.leaflet-popup-content { font-size: 13px; line-height: 1.5; }

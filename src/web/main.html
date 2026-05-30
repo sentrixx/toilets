@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Бесплатные туалеты Москвы</title>
+    
+    <!-- Стили Leaflet и кластеризации -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    
+    <!-- Твои собственные стили -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Контейнер для карты -->
+    <div id="map"></div>
+
+    <!-- Панель управления (фильтры и заголовок) -->
+    <div class="controls">
+        <h1>🚻 Туалеты Москвы</h1>
+        <label>Фильтр по району:
+            <!-- Сюда JavaScript автоматически добавит список районов -->
+            <select id="district-filter">
+                <option value="All">Загрузка...</option>
+            </select>
+        </label>
+    </div>
+
+    <!-- Кнопки переключения подложек карты -->
+    <div class="layers">
+        <button class="layer-btn">OSM</button>
+        <button class="layer-btn">Яндекс</button>
+    </div>
+
+    <!-- Подключение скриптов Leaflet -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    
+    <!-- Подключение твоих скриптов -->
+    <script src="utils.js"></script>
+    <script src="scripts.js"></script>
+
+</body>
+</html>
