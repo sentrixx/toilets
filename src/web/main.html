@@ -19,20 +19,30 @@
     <div id="map"></div>
 
     <!-- Панель управления (фильтры и заголовок) -->
-    <div class="controls">
+  <div class="controls">
+    <div class="controls-header" onclick="toggleControls()">
         <h1>🚻 Туалеты Москвы</h1>
-        <label>Фильтр по району:
-            <!-- Сюда JavaScript автоматически добавит список районов -->
-            <select id="district-filter">
+        <span class="controls-arrow" id="controls-arrow">▼</span>
+    </div>
+    <div class="controls-body" id="controls-body">
+        <label>Фильтр по улице:
+            <select id="street-filter">
+                <option value="All">Загрузка...</option>
+            </select>
+        </label>
+        <label>Фильтр по метро:
+            <select id="metro-filter">
                 <option value="All">Загрузка...</option>
             </select>
         </label>
     </div>
+</div>
 
     <!-- Кнопки переключения подложек карты -->
     <div class="layers">
         <button class="layer-btn">OSM</button>
-        <button class="layer-btn">Яндекс</button>
+        <button class="layer-btn">Спутник</button>
+        
     </div>
 
     <!-- Подключение скриптов Leaflet -->

@@ -2,7 +2,7 @@ var allFeatures = [], map, currentLayer = null, tileLayer = null;
 
 function switchTileLayer(name) {
     let key = name.toLowerCase().trim();
-    if (key.includes('яндекс') || key.includes('yandex')) key = 'yandex';
+    if (key.includes('спутник') || key.includes('спутник')) key = 'спутник';
     else key = 'osm';
 
     let layer = tileLayers[key];
@@ -14,19 +14,15 @@ function switchTileLayer(name) {
 }
 
 function createMap() {
-    map = L.map('map').setView([55.7558, 37.6173], 11);
+    map = L.map('map', { attributionControl: false }).setView([55.7558, 37.6173], 11);
     switchTileLayer('osm');
 }
 
-// Функция "умного" поиска района в данных OSM
-function extractDistrict(feature) {
-    let p = feature.properties;
-    // Пробуем разные поля, где OSM может хранить район
-    return p['addr:suburb'] || p['is_in'] || p['addr:city'] || 'Не указан';
+function extractStreet(feature) {
+    return feature.properties['addr:street'] || 'Улица не указана';
 }
 
 function loadGeoJSON(url) {
-    // ВАЖНО: Путь исправлен относительно папки src/web/
     fetch(url)
         .then(res => {
             if (!res.ok) throw new Error('Файл не найден. Проверь путь и Live Server.');
@@ -34,29 +30,62 @@ function loadGeoJSON(url) {
         })
         .then(data => {
             if (data.features) allFeatures = allFeatures.concat(data.features);
-            buildDistrictFilter(); // Строим фильтр после загрузки
+            buildStreetFilter();
+            buildMetroFilter();
             applyFilters();
         })
         .catch(err => {
             console.error('Ошибка загрузки данных:', err);
-            alert('Не удалось загрузить toilets.geojson. Убедись, что используешь Live Server, а не просто открыл файл.');
+            alert('Не удалось загрузить toilets.geojson.');
         });
 }
 
-function buildDistrictFilter() {
-    // Собираем все уникальные районы из загруженных точек
-    let districts = new Set();
+function loadMetro(url) {
+    fetch(url)
+        .then(res => {
+            if (!res.ok) throw new Error('metro.geojson не найден');
+            return res.json();
+        })
+        .then(data => {
+            if (data.features) metroFeatures = data.features;
+            console.log('Метро загружено:', metroFeatures.length, 'станций');
+        })
+        .catch(err => {
+            console.error('Ошибка загрузки метро:', err);
+        });
+}
+
+function buildStreetFilter() {
+    let streets = new Set();
     allFeatures.forEach(f => {
-        let d = extractDistrict(f);
-        if (d && d !== 'Москва') districts.add(d);
+        let s = extractStreet(f);
+        if (s !== 'Улица не указана') streets.add(s);
     });
 
-    let select = document.getElementById('district-filter');
-    select.innerHTML = '<option value="All">Все районы</option>';
-    Array.from(districts).sort().forEach(d => {
+    let select = document.getElementById('street-filter');
+    select.innerHTML = '<option value="All">Все улицы</option>';
+    Array.from(streets).sort().forEach(s => {
         let opt = document.createElement('option');
-        opt.value = d;
-        opt.textContent = d;
+        opt.value = s;
+        opt.textContent = s;
+        select.appendChild(opt);
+    });
+}
+
+function buildMetroFilter() {
+    // Собираем уникальные названия станций из metroFeatures
+    let stations = new Set();
+    metroFeatures.forEach(m => {
+        let name = m.properties && m.properties.name;
+        if (name) stations.add(name);
+    });
+
+    let select = document.getElementById('metro-filter');
+    select.innerHTML = '<option value="All">Все станции</option>';
+    Array.from(stations).sort().forEach(s => {
+        let opt = document.createElement('option');
+        opt.value = s;
+        opt.textContent = s;
         select.appendChild(opt);
     });
 }
@@ -69,8 +98,8 @@ function renderMarkers(features) {
     valid.forEach(f => {
         let lat = f.geometry.coordinates[1];
         let lon = f.geometry.coordinates[0];
-        let isPaid = f.properties.fee === "yes";
-        let icon = isPaid ? iconPaid : iconFree;
+        let icon = f.properties.fee === "yes" ? iconPaid : 
+                   f.properties.fee === "no" ? iconFree : iconUnknown;
 
         L.marker([lat, lon], { icon: icon })
          .bindPopup(createPopup(f))
@@ -82,24 +111,44 @@ function renderMarkers(features) {
 }
 
 function applyFilters() {
-    let selectedDistrict = document.getElementById('district-filter').value;
+    let selectedStreet = document.getElementById('street-filter').value;
+    let selectedMetro = document.getElementById('metro-filter').value;
+
     let filtered = allFeatures.filter(f => {
-        if (selectedDistrict !== 'All') {
-            let d = extractDistrict(f);
-            if (d !== selectedDistrict) return false;
+        // Фильтр по улице
+        if (selectedStreet !== 'All') {
+            if (extractStreet(f) !== selectedStreet) return false;
         }
+
+        // Фильтр по метро — находим ближайшую станцию и сравниваем
+        if (selectedMetro !== 'All') {
+            let lat = f.geometry.coordinates[1];
+            let lon = f.geometry.coordinates[0];
+            let nearest = findNearestMetroName(lat, lon);
+            if (nearest !== selectedMetro) return false;
+        }
+
         return true;
     });
+
     renderMarkers(filtered);
 }
 
 document.addEventListener('DOMContentLoaded', function () {
     createMap();
-    // Путь к файлу теперь правильный: 2 уровня вверх из src/web/ в data/
+    loadMetro('../../data/metro.geojson');
     loadGeoJSON('../../data/toilets.geojson');
 
-    document.getElementById('district-filter').addEventListener('change', applyFilters);
+    document.getElementById('street-filter').addEventListener('change', applyFilters);
+    document.getElementById('metro-filter').addEventListener('change', applyFilters);
     document.querySelectorAll('.layer-btn').forEach(btn => {
         btn.addEventListener('click', () => switchTileLayer(btn.innerText));
     });
+
 });
+function toggleControls() {
+    let body = document.getElementById('controls-body');
+    let arrow = document.getElementById('controls-arrow');
+    body.classList.toggle('open');
+    arrow.classList.toggle('open');
+}
