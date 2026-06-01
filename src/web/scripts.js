@@ -2,7 +2,7 @@ var allFeatures = [], map, currentLayer = null, tileLayer = null;
 
 function switchTileLayer(name) {
     let key = name.toLowerCase().trim();
-    if (key.includes('спутник') || key.includes('спутник')) key = 'спутник';
+    if (key.includes('спутник')) key = 'спутник';
     else key = 'osm';
 
     let layer = tileLayers[key];
@@ -73,7 +73,6 @@ function buildStreetFilter() {
 }
 
 function buildMetroFilter() {
-    // Собираем уникальные названия станций из metroFeatures
     let stations = new Set();
     metroFeatures.forEach(m => {
         let name = m.properties && m.properties.name;
@@ -101,9 +100,17 @@ function renderMarkers(features) {
         let icon = f.properties.fee === "yes" ? iconPaid : 
                    f.properties.fee === "no" ? iconFree : iconUnknown;
 
-        L.marker([lat, lon], { icon: icon })
-         .bindPopup(createPopup(f))
-         .addTo(clusterGroup);
+        let marker = L.marker([lat, lon], { icon: icon })
+            .bindPopup(createPopup(f));
+
+        // Если адрес не указан в данных — подгружаем через Nominatim при открытии
+        if (!f.properties['addr:street']) {
+            marker.on('popupopen', function() {
+                fetchAddress(lat, lon, makeAddressId(lat, lon));
+            });
+        }
+
+        marker.addTo(clusterGroup);
     });
 
     currentLayer = clusterGroup;
@@ -115,23 +122,26 @@ function applyFilters() {
     let selectedMetro = document.getElementById('metro-filter').value;
 
     let filtered = allFeatures.filter(f => {
-        // Фильтр по улице
         if (selectedStreet !== 'All') {
             if (extractStreet(f) !== selectedStreet) return false;
         }
-
-        // Фильтр по метро — находим ближайшую станцию и сравниваем
         if (selectedMetro !== 'All') {
             let lat = f.geometry.coordinates[1];
             let lon = f.geometry.coordinates[0];
             let nearest = findNearestMetroName(lat, lon);
             if (nearest !== selectedMetro) return false;
         }
-
         return true;
     });
 
     renderMarkers(filtered);
+}
+
+function toggleControls() {
+    let body = document.getElementById('controls-body');
+    let arrow = document.getElementById('controls-arrow');
+    body.classList.toggle('open');
+    arrow.classList.toggle('open');
 }
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -144,11 +154,4 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.layer-btn').forEach(btn => {
         btn.addEventListener('click', () => switchTileLayer(btn.innerText));
     });
-
 });
-function toggleControls() {
-    let body = document.getElementById('controls-body');
-    let arrow = document.getElementById('controls-arrow');
-    body.classList.toggle('open');
-    arrow.classList.toggle('open');
-}
